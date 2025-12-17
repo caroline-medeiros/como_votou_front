@@ -1,31 +1,45 @@
-import VotingList from "../components/VotingList";
+import Hero from "@/components/Hero";
+import VotingList from "@/components/VotingList";
 
-const titleStyle = {
-  textAlign: 'center' as const,
-  color: '#333',
-  margin: '40px 0',
-  fontFamily: 'sans-serif'
-};
 
 async function getVotings() {
   const res = await fetch('http://localhost:3000/votings', {
     cache: 'no-store'
   });
-
-  if (!res.ok) {
-    throw new Error('Falha ao buscar votações');
-  }
-
+  if (!res.ok) throw new Error('Falha ao buscar votações');
   return res.json();
 }
 
 export default async function Home() {
-  const votings = await getVotings();
+  const votingsData = await getVotings();
+  const votings = Array.isArray(votingsData) ? votingsData : [];
+  const priorityTerms = ['6x1', 'Reforma', 'PEC'];
+
+  let featuredVoting = votings.find((v: any) =>
+    priorityTerms.some(term => v.description.toLowerCase().includes(term.toLowerCase()))
+  );
+
+  if (!featuredVoting && votings.length > 0) {
+    featuredVoting = votings[0];
+  }
+
+  const otherVotings = votings.filter((v: any) => v.id !== featuredVoting?.id);
 
   return (
     <main>
-      <h1 style={titleStyle}>🏛️ Como Votou?</h1>
-      <VotingList votings={votings} />
+      <Hero voting={featuredVoting} />
+
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
+        <h2 style={{ marginBottom: '20px', color: '#333' }}>
+          Outras Votações
+        </h2>
+
+        <VotingList votings={otherVotings} />
+
+        {otherVotings.length === 0 && (
+          <p style={{ color: '#666' }}>Nenhuma outra votação encontrada.</p>
+        )}
+      </div>
     </main>
   );
 }
